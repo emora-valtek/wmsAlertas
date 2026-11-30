@@ -27,6 +27,17 @@ independientes para evitar carga masiva durante la jornada.
 La migración del control de vencimientos desde `portal.Job` se implementa mediante
 `ControlVencimientos_EnviarRevision` y el control consolidado `Alerta_LoteReservados`.
 
+### Suspensión por inventario anual
+
+Tres jobs modifican datos y se suspenden mientras haya un **inventario anual** (`INV_Inventario.Tipo = 1`) en curso,
+o activado con fecha de inicio cumplida: `ControlVencimientos_EnviarRevision`, `Actualizacion_Productos_Manager` y
+`Alerta_LoteReservados`. Quedan en `AlertasEjecucionLog` con estado `OMITIDO_INVENTARIO`. La regla está en
+`Services/BloqueoInventarioService.cs` y usa el mismo criterio que `dbo.spInventarioEstadoObtener` del WMS: el
+inventario de control (`Tipo = 2`) y el simulacro (`Tipo = 3`) no suspenden nada.
+
+Antes del 30-11-2026 el filtro por tipo no existía. El «Simulacro 21-11-2026», que quedó en curso, detuvo los tres
+jobs del 23-11 al 30-11.
+
 ## Base de datos
 
 Este repositorio no contiene objetos de base de datos. WMS.Alertas usa la misma base
