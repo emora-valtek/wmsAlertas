@@ -58,6 +58,7 @@ Procedimientos que invoca el servicio:
 | `spLoteReservadosVencimientoObtener`, `spSolicitudLoteReservadoCaducar` | Caducidad de lotes reservados |
 | `spAlertaPackingListPendientesTomar`, `spAlertaPackingListMarcarEnviada`, `spAlertaPackingListMarcarError`, `spAlertaPackingListProcesamientoExpiradoLiberar` | Flujo de Packing List modificado |
 | `spPackingListPendienteObtener` | Packing List pendientes |
+| `spAlertaLoteDesignadoObtener`, `spAlertaLoteDesignadoMarcar` | Aviso de carga de lotes RIQAS |
 | `spAlertaProductoPeligrosoPesoObtener`, `spAlertaProductoPeligrosoPesoDetalleObtener` | Anomalías de peso en productos peligrosos |
 | `spVencimientosRevisionar` | Control de vencimientos: envío a revisión |
 | `spVencimientosInformeObtener`, `spVencimientosInformeMarcar` | Control de vencimientos: informe |

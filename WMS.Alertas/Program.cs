@@ -77,6 +77,7 @@ builder.Services.AddScoped<AlertaPendienteIngreso_MercaderiaService>();
 builder.Services.AddScoped<AlertaPendienteIngreso_TodosService>();
 builder.Services.AddScoped<AlertaStockAsignadoSinPLService>();
 builder.Services.AddScoped<AlertaPackingListService>();
+builder.Services.AddScoped<AlertaLoteDesignadoService>();
 builder.Services.AddScoped<AlertaLoteReservadoMinimoService>();
 builder.Services.AddScoped<AlertaPackingListPendienteService>();
 builder.Services.AddScoped<AlertaProductoPeligrosoPesoService>();
@@ -89,6 +90,7 @@ builder.Services.AddScoped<PendientesIngreso_MercaderiaJob>();
 builder.Services.AddScoped<PendientesIngreso_TodosJob>();
 builder.Services.AddScoped<StockAsignadoSinPLJob>();
 builder.Services.AddScoped<PackingListModificadoJob>();
+builder.Services.AddScoped<LoteDesignadoJob>();
 builder.Services.AddScoped<LoteReservadoMinimoJob>();
 builder.Services.AddScoped<PackingListPendienteJob>();
 builder.Services.AddScoped<ProductoPeligrosoPesoJob>();
@@ -196,6 +198,39 @@ apiPackingList.MapPost(
         })
     .WithName("ProcesarAlertasPackingListPendientes")
     .WithSummary("Encola el procesamiento de alertas pendientes de Packing List")
+    .Produces(StatusCodes.Status202Accepted);
+
+// EMORA 23-12-2026 Aviso de carga de lotes RIQAS: el WMS lo llama al cargar una planilla.
+app.MapGroup("/api/alertas/lotes-designados")
+    .AddEndpointFilter<ApiKeyEndpointFilter>()
+    .MapPost(
+        "/procesar-pendientes",
+        (IBackgroundJobClient backgroundJobs) =>
+        {
+            if (!configuracionEjecucion.ProgramacionAutomatica)
+            {
+                return Results.Accepted(
+                    value: new
+                    {
+                        JobId = (string?)null,
+                        Mensaje =
+                            "Procesamiento automático deshabilitado en este ambiente. " +
+                            "No se encoló ningún procesamiento."
+                    });
+            }
+
+            var jobId = backgroundJobs.Enqueue<LoteDesignadoJob>(
+                job => job.Ejecutar());
+
+            return Results.Accepted(
+                value: new
+                {
+                    JobId = jobId,
+                    Mensaje = "Aviso de lotes designados encolado."
+                });
+        })
+    .WithName("ProcesarAlertasLotesDesignadosPendientes")
+    .WithSummary("Encola el aviso de cargas de lotes designados")
     .Produces(StatusCodes.Status202Accepted);
 
 // Endpoint seguro para validar conectividad desde QA. No consulta la cola,
@@ -371,6 +406,21 @@ if (configuracionEjecucion.Habilitadas)
 
     RecurringJob.AddOrUpdate<PackingListModificadoJob>(
         "Respaldo_PackingList_1500",
+        cola,
+        x => x.EjecutarRespaldo(),
+        Horario("0 15 * * 1-5"),
+        Opciones());
+
+    // Respaldo del aviso de lotes RIQAS, a las 09:15 y a las 15:00.
+    RecurringJob.AddOrUpdate<LoteDesignadoJob>(
+        "Respaldo_LotesDesignados_0915",
+        cola,
+        x => x.EjecutarRespaldo(),
+        Horario("15 9 * * 1-5"),
+        Opciones());
+
+    RecurringJob.AddOrUpdate<LoteDesignadoJob>(
+        "Respaldo_LotesDesignados_1500",
         cola,
         x => x.EjecutarRespaldo(),
         Horario("0 15 * * 1-5"),
