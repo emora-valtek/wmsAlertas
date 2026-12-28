@@ -66,14 +66,18 @@ public class CorreoService
                 };
             }
 
-            asuntoFinal = $"[QA] {asunto}";
+            // LOCAL en el equipo de desarrollo; en el servidor de pruebas, el nombre de su ambiente (QA)
+            var ambiente = string.Equals(_configuracionEjecucion.Ambiente, "Development", StringComparison.OrdinalIgnoreCase)
+                ? "LOCAL"
+                : _configuracionEjecucion.Ambiente.ToUpperInvariant();
+            asuntoFinal = $"[{ambiente}] {asunto}";
             var avisoDestino =
                 _configuracionEjecucion.UsarCorreoPruebas
                     ? "Este mensaje fue redirigido al destinatario de pruebas y no se envió a usuarios operacionales."
                     : "Prueba controlada enviada a los destinatarios originales del proceso.";
             cuerpoFinal = $"""
                 <div style="background-color:#fff3cd;border:1px solid #ffeeba;padding:15px;margin-bottom:20px;">
-                    <strong>AMBIENTE QA - CORREO DE PRUEBA</strong><br/>
+                    <strong>AMBIENTE {ambiente} - CORREO DE PRUEBA</strong><br/>
                     {avisoDestino}
                 </div>
                 """ + cuerpoHtml;

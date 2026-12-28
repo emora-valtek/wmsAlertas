@@ -94,7 +94,7 @@ Para una prueba controlada con los destinatarios originales se cambia en el
 "UsarCorreoPruebas": false
 ```
 
-El valor normal y seguro es `true`. En ambos casos el asunto comienza con `[QA]`
+El valor normal y seguro es `true`. En ambos casos el asunto comienza con el ambiente (`[QA]` o `[LOCAL]`)
 y el cuerpo identifica el mensaje como prueba. Después de cambiar el valor se
 debe reciclar el Application Pool. El endpoint automático de Packing List responde
 sin encolar trabajo en modo manual. Para apagar incluso la ejecución manual puede
