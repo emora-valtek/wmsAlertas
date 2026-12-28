@@ -94,6 +94,38 @@ public class ExcelService
         return stream.ToArray();
     }
 
+    /// <summary>Detalle de una carga de lotes RIQAS, con lo que quedó registrado en el WMS.</summary>
+    public byte[] GenerarExcelLotesRiqas(IEnumerable<LoteDesignadoCargado> lotes)
+    {
+        using var workbook = new XLWorkbook();
+        var hoja = workbook.Worksheets.Add("Lotes RIQAS");
+        var encabezados = new[] { "RUT", "Cliente", "Código", "Producto", "Lote" };
+        for (var columna = 0; columna < encabezados.Length; columna++)
+            hoja.Cell(1, columna + 1).Value = encabezados[columna];
+
+        var fila = 2;
+        foreach (var lote in lotes
+                     .OrderBy(x => x.Cliente)
+                     .ThenBy(x => x.ProductoCodigo)
+                     .ThenBy(x => x.Lote))
+        {
+            hoja.Cell(fila, 1).Value = lote.Rut;
+            hoja.Cell(fila, 2).Value = lote.Cliente;
+            hoja.Cell(fila, 3).Value = lote.ProductoCodigo;
+            hoja.Cell(fila, 4).Value = lote.ProductoNombre;
+            hoja.Cell(fila, 5).Value = lote.Lote;
+            fila++;
+        }
+
+        hoja.Row(1).Style.Font.Bold = true;
+        hoja.SheetView.FreezeRows(1);
+        hoja.RangeUsed()?.SetAutoFilter();
+        hoja.Columns().AdjustToContents();
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        return stream.ToArray();
+    }
+
     private static string DescribirEstadoExistencia(int estado) => estado switch
     {
         0 => "Recepcionado",
