@@ -74,7 +74,7 @@ public class LoteDesignadoJob
                 {
                     await _correoService.EnviarCorreo(
                         destinatarios,
-                        "WMS: lotes RIQAS actualizados",
+                        "WMS | Actualización de lotes RIQAS",
                         ArmarHtml(carga.ToList()));
                 }
                 catch (Exception ex)
@@ -107,8 +107,10 @@ public class LoteDesignadoJob
         var carga = lotes[0];
         var html = new StringBuilder();
         html.AppendLine("<div style='font-family:Arial,Helvetica,sans-serif;color:#202124;max-width:1000px;margin:0 auto;line-height:1.45;'>");
-        html.AppendLine("<h1 style='font-size:26px;font-weight:600;margin:0 0 14px 0;'>Lotes RIQAS actualizados</h1>");
-        html.AppendLine($"<p style='font-size:16px;margin:0 0 20px 0;'>{Codificar(carga.CargadoPor)} cargó los lotes que deben recibir estos clientes ({carga.FechaCarga:dd-MM-yyyy HH:mm}). Al asignar la nota de venta, el WMS usará estos lotes.</p>");
+        html.AppendLine("<h1 style='font-size:24px;font-weight:600;margin:0 0 12px 0;'>Lotes RIQAS actualizados</h1>");
+        html.AppendLine("<p style='font-size:16px;margin:0 0 14px 0;'>Se han registrado los siguientes lotes RIQAS por cliente. El WMS seleccionará automáticamente el lote correspondiente durante la asignación de productos en la nota de venta.</p>");
+        // Quién cargó y cuándo van aparte del texto, para ubicarlos fácilmente
+        html.AppendLine($"<p style='font-size:15px;margin:0 0 18px 0;line-height:1.6;'><strong>Registrado por:</strong> {Codificar(carga.CargadoPor)}<br/><strong>Fecha de carga:</strong> {carga.FechaCarga:dd-MM-yyyy HH:mm}</p>");
         html.AppendLine("<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='border-collapse:collapse;font-size:15px;'><tr>");
         foreach (var titulo in new[] { "Cliente", "RUT", "Producto", "Lote" })
             html.AppendLine($"<th align='left' style='padding:10px 8px;border-bottom:2px solid #dadce0;'>{titulo}</th>");
@@ -126,7 +128,9 @@ public class LoteDesignadoJob
                 html.AppendLine($"<td valign='top' style='padding:11px 8px;border-bottom:1px solid #eeeeee;'>{valor}</td>");
             html.AppendLine("</tr>");
         }
-        html.AppendLine("</table></div>");
+        html.AppendLine("</table>");
+        html.AppendLine("<p style='font-size:13px;color:#5f6368;margin:26px 0 0 0;padding-top:14px;border-top:1px solid #dadce0;'>Notificación automática · WMS Valtek</p>");
+        html.AppendLine("</div>");
         return html.ToString();
     }
 
