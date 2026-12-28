@@ -113,7 +113,7 @@ public class LoteDesignadoJob
     {
         var carga = lotes[0];
         var html = new StringBuilder();
-        html.AppendLine("<div style='font-family:Arial,Helvetica,sans-serif;color:#202124;max-width:1000px;margin:0 auto;line-height:1.45;'>");
+        html.AppendLine("<div style='font-family:Arial,Helvetica,sans-serif;color:#202124;max-width:1000px;margin:0;line-height:1.45;'>");
         html.AppendLine("<h1 style='font-size:24px;font-weight:600;margin:0 0 12px 0;'>Lotes RIQAS actualizados</h1>");
         html.AppendLine("<p style='font-size:16px;margin:0 0 12px 0;'>Se han registrado los lotes RIQAS correspondientes a los clientes indicados en el archivo adjunto.</p>");
         html.AppendLine("<p style='font-size:16px;margin:0 0 14px 0;'>El WMS seleccionará automáticamente el lote correspondiente durante la asignación de productos en la nota de venta.</p>");
