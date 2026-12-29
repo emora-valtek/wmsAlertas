@@ -78,6 +78,7 @@ builder.Services.AddScoped<AlertaPendienteIngreso_TodosService>();
 builder.Services.AddScoped<AlertaStockAsignadoSinPLService>();
 builder.Services.AddScoped<AlertaPackingListService>();
 builder.Services.AddScoped<AlertaLoteDesignadoService>();
+builder.Services.AddScoped<AlertaControlService>();
 builder.Services.AddScoped<AlertaLoteReservadoMinimoService>();
 builder.Services.AddScoped<AlertaPackingListPendienteService>();
 builder.Services.AddScoped<AlertaProductoPeligrosoPesoService>();
@@ -91,6 +92,7 @@ builder.Services.AddScoped<PendientesIngreso_TodosJob>();
 builder.Services.AddScoped<StockAsignadoSinPLJob>();
 builder.Services.AddScoped<PackingListModificadoJob>();
 builder.Services.AddScoped<LoteDesignadoJob>();
+builder.Services.AddScoped<ControlesJob>();
 builder.Services.AddScoped<LoteReservadoMinimoJob>();
 builder.Services.AddScoped<PackingListPendienteJob>();
 builder.Services.AddScoped<ProductoPeligrosoPesoJob>();
@@ -231,6 +233,39 @@ app.MapGroup("/api/alertas/lotes-designados")
         })
     .WithName("ProcesarAlertasLotesDesignadosPendientes")
     .WithSummary("Encola el aviso de cargas de lotes designados")
+    .Produces(StatusCodes.Status202Accepted);
+
+// EMORA 29-12-2026 Correos de Lotes Controles: el WMS lo llama al pedir o responder una solicitud y al asignar.
+app.MapGroup("/api/alertas/controles")
+    .AddEndpointFilter<ApiKeyEndpointFilter>()
+    .MapPost(
+        "/procesar-pendientes",
+        (IBackgroundJobClient backgroundJobs) =>
+        {
+            if (!configuracionEjecucion.ProgramacionAutomatica)
+            {
+                return Results.Accepted(
+                    value: new
+                    {
+                        JobId = (string?)null,
+                        Mensaje =
+                            "Procesamiento automático deshabilitado en este ambiente. " +
+                            "No se encoló ningún procesamiento."
+                    });
+            }
+
+            var jobId = backgroundJobs.Enqueue<ControlesJob>(
+                job => job.Ejecutar());
+
+            return Results.Accepted(
+                value: new
+                {
+                    JobId = jobId,
+                    Mensaje = "Correos de lotes Controles encolados."
+                });
+        })
+    .WithName("ProcesarAlertasControlesPendientes")
+    .WithSummary("Encola los correos pendientes de lotes Controles")
     .Produces(StatusCodes.Status202Accepted);
 
 // Endpoint seguro para validar conectividad desde QA. No consulta la cola,
@@ -421,6 +456,21 @@ if (configuracionEjecucion.Habilitadas)
 
     RecurringJob.AddOrUpdate<LoteDesignadoJob>(
         "Respaldo_LotesDesignados_1500",
+        cola,
+        x => x.EjecutarRespaldo(),
+        Horario("0 15 * * 1-5"),
+        Opciones());
+
+    // Respaldo de los correos de lotes Controles, a las 09:15 y a las 15:00.
+    RecurringJob.AddOrUpdate<ControlesJob>(
+        "Respaldo_Controles_0915",
+        cola,
+        x => x.EjecutarRespaldo(),
+        Horario("15 9 * * 1-5"),
+        Opciones());
+
+    RecurringJob.AddOrUpdate<ControlesJob>(
+        "Respaldo_Controles_1500",
         cola,
         x => x.EjecutarRespaldo(),
         Horario("0 15 * * 1-5"),

@@ -16,6 +16,7 @@ Todos los horarios usan la zona `Pacific SA Standard Time` (Chile).
 | Stock asignado sin Packing List | Lunes a viernes, 09:00 | Informa stock asignado que no avanza a despacho: sin Packing List o en un PL devuelto a SAC. Asunto «Stock asignado pendiente». |
 | Lotes reservados con saldo mínimo | Lunes a viernes, 09:05 | Notifica al solicitante cuando una reserva alcanza el mínimo. |
 | Respaldo Packing List AM | Lunes a viernes, 09:15 | Recupera alertas pendientes con más de 15 minutos. |
+| Respaldo Lotes Controles | Lunes a viernes, 09:15 y 15:00 | Recupera correos de Lotes Controles (solicitud, respuesta y saldo bajo) pendientes con más de 15 minutos. |
 | Packing List pendientes | Lunes a viernes, 08:00 | Informa Packing List con más de dos días sin avanzar en recolección o embalaje. |
 | Anomalías de peso en productos peligrosos | Lunes a viernes, 08:05 | Un correo con productos sin peso y peso acumulado superior a 3.000 kg de inflamables o 12.000 kg de peligrosos. |
 | Respaldo Packing List PM | Lunes a viernes, 15:00 | Segundo barrido de alertas pendientes. |
@@ -59,6 +60,7 @@ Procedimientos que invoca el servicio:
 | `spAlertaPackingListPendientesTomar`, `spAlertaPackingListMarcarEnviada`, `spAlertaPackingListMarcarError`, `spAlertaPackingListProcesamientoExpiradoLiberar` | Flujo de Packing List modificado |
 | `spPackingListPendienteObtener` | Packing List pendientes |
 | `spAlertaLoteDesignadoObtener`, `spAlertaLoteDesignadoMarcar` | Aviso de carga de lotes RIQAS |
+| `spAlertaControlObtener`, `spAlertaControlMarcar` | Correos de Lotes Controles: solicitud, respuesta (con copia) y saldo bajo |
 | `spAlertaProductoPeligrosoPesoObtener`, `spAlertaProductoPeligrosoPesoDetalleObtener` | Anomalías de peso en productos peligrosos |
 | `spVencimientosRevisionar` | Control de vencimientos: envío a revisión |
 | `spVencimientosInformeObtener`, `spVencimientosInformeMarcar` | Control de vencimientos: informe |

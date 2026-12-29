@@ -23,7 +23,8 @@ public class CorreoService
      string asunto,
      string cuerpoHtml,
      byte[]? excelBytes = null,
-     string? nombreArchivo = null)
+     string? nombreArchivo = null,
+     List<string>? copia = null)
     {
         if (!_configuracionEjecucion.Habilitadas)
         {
@@ -45,6 +46,7 @@ public class CorreoService
         message.From = new MailAddress(nodoEmail.Alias);
 
         var destinatariosFinales = destinatarios;
+        var copiaFinal = copia ?? new List<string>();
         var asuntoFinal = asunto;
         var cuerpoFinal = cuerpoHtml;
 
@@ -64,6 +66,7 @@ public class CorreoService
                 {
                     correoPruebas
                 };
+                copiaFinal = new List<string>();
             }
 
             // LOCAL en el equipo de desarrollo; en el servidor de pruebas, el nombre de su ambiente (QA)
@@ -75,6 +78,9 @@ public class CorreoService
                 _configuracionEjecucion.UsarCorreoPruebas
                     ? "Este mensaje fue redirigido al destinatario de pruebas y no se envió a usuarios operacionales."
                     : "Prueba controlada enviada a los destinatarios originales del proceso.";
+            // En la prueba redirigida la copia no se envía: se indica a quién iría
+            if (_configuracionEjecucion.UsarCorreoPruebas && copia?.Count > 0)
+                avisoDestino += $" En producción se envía a {string.Join(", ", destinatarios)}, con copia a {string.Join(", ", copia)}.";
             cuerpoFinal = $"""
                 <div style="background-color:#fff3cd;border:1px solid #ffeeba;padding:15px;margin-bottom:20px;">
                     <strong>AMBIENTE {ambiente} - CORREO DE PRUEBA</strong><br/>
@@ -86,6 +92,11 @@ public class CorreoService
         foreach (var destinatario in destinatariosFinales)
         {
             message.To.Add(destinatario);
+        }
+
+        foreach (var destinatario in copiaFinal)
+        {
+            message.CC.Add(destinatario);
         }
 
         message.Subject = asuntoFinal;
