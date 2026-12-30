@@ -179,9 +179,10 @@ public class ControlesJob
             ("Solicitado por", a.Usuario),
             ("Respondido por", a.RespondidoPor),
             ("Fecha de respuesta", a.Fecha.ToString("dd-MM-yyyy HH:mm"))),
-        Aprobada(a)
-            ? "Vuelve a ingresar la cantidad en Egreso Productos y realiza la asignación. La autorización se puede usar una sola vez."
-            : null);
+        !Aprobada(a) ? null
+            : a.PorVencer
+                ? "Vuelve a ingresar la cantidad en Egreso Productos y realiza la asignación. La autorización se puede usar una sola vez."
+                : "Las unidades autorizadas ya están sumadas al saldo del cliente. Vuelve a ingresar la cantidad en Egreso Productos y realiza la asignación.");
 
     private static string ArmarSaldoBajo(List<AvisoControl> avisos)
     {
