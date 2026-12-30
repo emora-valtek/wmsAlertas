@@ -242,20 +242,26 @@ app.MapGroup("/api/alertas/controles")
         "/procesar-pendientes",
         (IBackgroundJobClient backgroundJobs) =>
         {
-            if (!configuracionEjecucion.ProgramacionAutomatica)
+            if (!configuracionEjecucion.Habilitadas)
             {
                 return Results.Accepted(
                     value: new
                     {
                         JobId = (string?)null,
                         Mensaje =
-                            "Procesamiento automático deshabilitado en este ambiente. " +
+                            "Las alertas están deshabilitadas en este ambiente. " +
                             "No se encoló ningún procesamiento."
                     });
             }
 
-            var jobId = backgroundJobs.Enqueue<ControlesJob>(
-                job => job.Ejecutar());
+            // Sale al momento en todos los ambientes. En modo Manual solo se atiende la cola de pruebas
+            // y el correo va al destinatario de pruebas.
+            var jobId = backgroundJobs.Create<ControlesJob>(
+                job => job.Ejecutar(),
+                new Hangfire.States.EnqueuedState(
+                    configuracionEjecucion.EjecucionManual
+                        ? ConfiguracionAlertas.ColaManualQa
+                        : Hangfire.States.EnqueuedState.DefaultQueue));
 
             return Results.Accepted(
                 value: new
