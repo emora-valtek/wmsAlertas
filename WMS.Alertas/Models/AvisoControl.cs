@@ -30,6 +30,10 @@ public class AvisoControl
     public string? RespondidoPor { get; set; }
     public string? MotivoRechazo { get; set; }
 
+    /// <summary>Solo si PorVencer: lote que vence en menos de 15 días (o varios, separados por coma) y el vencimiento más próximo.</summary>
+    public string? LotePorVencer { get; set; }
+    public DateTime? LoteVencimiento { get; set; }
+
     public string Motivo => SuperaSaldo && PorVencer
         ? "Supera el saldo y el lote vence en menos de 15 días"
         : PorVencer ? "El lote vence en menos de 15 días" : "Supera el saldo del cliente";

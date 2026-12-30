@@ -157,12 +157,14 @@ public class ControlesJob
         $"Solicitud de autorización N.º {a.SolicitudId}",
         ("Pendiente de autorización", "#fbe4d5", "#a33b0b"),
         a.PorVencer
-            ? "Se requiere tu autorización para asignar un lote de controles que vence en menos de 15 días."
+            ? "Se requiere tu autorización para asignar un lote de controles cuyo vencimiento es inferior a 15 días."
             : "Se requiere tu autorización para asignar una cantidad de controles superior al saldo disponible del cliente.",
         ClienteYProducto(a) +
-        // Si supera el saldo, a.Cantidad es solo lo que falta: se muestra el total y, debajo, lo adicional
-        Cifras(("Saldo disponible", a.Saldo), ("Cantidad solicitada", a.PorVencer ? a.Cantidad : a.Saldo + a.Cantidad)) +
-        (a.PorVencer ? "" : Filas(("Cantidad adicional requerida", Unidades(a.Cantidad)))) +
+        (a.PorVencer
+            ? Vencimiento(a) + Filas(("Cantidad solicitada", Unidades(a.Cantidad)), ("Saldo disponible del cliente", Unidades(a.Saldo)))
+            // Si supera el saldo, a.Cantidad es solo lo que falta: se muestra el total y, debajo, lo adicional
+            : Cifras(("Saldo disponible", a.Saldo), ("Cantidad solicitada", a.Saldo + a.Cantidad)) +
+              Filas(("Cantidad adicional requerida", Unidades(a.Cantidad)))) +
         Filas(
             ("Nota de venta", a.NotaVenta),
             ("Solicitado por", a.Usuario),
@@ -171,7 +173,8 @@ public class ControlesJob
         "<p style='font-size:15px;font-weight:bold;margin:20px 0 8px 0;'>¿Cómo gestionar esta solicitud?</p>" +
         "<p style='font-size:15px;margin:0 0 14px 0;'>Ingresa al WMS para revisar, aprobar o rechazar la solicitud.</p>" +
         Boton("Gestionar solicitud", $"/sac/controles?solicitud={a.SolicitudId}") +
-        "<p style='font-size:13px;color:#5f6368;margin:12px 0 0 0;'>También la encuentras en Procesos &gt; Lotes Controles, pestaña Solicitudes.</p>");
+        "<p style='font-size:13px;color:#5f6368;margin:12px 0 0 0;'>También la encuentras en Procesos &gt; Lotes Controles, pestaña Solicitudes.</p>",
+        a.PorVencer ? "Lote próximo a vencer" : null);
 
     private static string ArmarRespuesta(AvisoControl a)
     {
@@ -181,6 +184,7 @@ public class ControlesJob
         var detalle = $"{titulo}Detalle de la solicitud</p>" + ClienteYProducto(a) +
             Filas(
                 (a.PorVencer ? "Cantidad solicitada" : "Cantidad adicional solicitada", Aprobada(a) ? null : Unidades(a.Cantidad)),   // la aprobada ya la muestra arriba
+                ("Lote", a.LotePorVencer),
                 ("Nota de venta", a.NotaVenta),
                 ("Solicitado por", a.Usuario),
                 ("Respondido por", a.RespondidoPor),
@@ -282,6 +286,30 @@ public class ControlesJob
         $"<a href='{Codificar(_urlWms + ruta)}' target='_blank' style='display:block;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;'>{texto}</a>" +
         "</td></tr></table>";
 
+    /// <summary>Recuadro con el lote, su vencimiento y los días que le quedan.</summary>
+    private static string Vencimiento(AvisoControl a)
+    {
+        if (a.LoteVencimiento == null)
+            return "";   // el lote dejó de estar entre los del cliente: el correo sale igual, sin el recuadro
+
+        var dias = (a.LoteVencimiento.Value.Date - DateTime.Today).Days;
+        string Cifra(string nombre, string valor) =>
+            "<td width='50%' style='color:#7a5200;'>" +
+            $"<div style='font-size:13px;'>{nombre}</div><div style='font-size:20px;font-weight:bold;line-height:1.4;'>{valor}</div></td>";
+
+        return "<table width='100%' cellpadding='0' cellspacing='0' style='border-collapse:separate;margin:4px 0 10px 0;'><tr>" +
+            "<td bgcolor='#fff1d6' style='padding:12px 14px;border-radius:6px;color:#7a5200;'>" +
+            "<div style='font-size:16px;font-weight:bold;margin:0 0 8px 0;'>&#128197; Vencimiento próximo</div>" +
+            "<table width='100%' cellpadding='0' cellspacing='0' style='border-collapse:collapse;'><tr>" +
+            Cifra("Fecha de vencimiento", a.LoteVencimiento.Value.ToString("dd-MM-yyyy")) +
+            Cifra("Días para vencer", dias <= 0 ? "Vence hoy" : dias == 1 ? "1 día" : $"{dias} días") +
+            "</tr></table>" +
+            "<table width='100%' cellpadding='0' cellspacing='0' style='border-collapse:separate;border-top:1px solid #ead7a8;margin:12px 0 0 0;'><tr>" +
+            $"<td style='padding:10px 0 0 0;font-size:14px;color:#7a5200;'>{(a.LotePorVencer?.Contains(',') == true ? "Lotes" : "Lote")}</td>" +
+            $"<td align='right' style='padding:10px 0 0 0;font-size:15px;font-weight:bold;color:#7a5200;'>{Codificar(a.LotePorVencer)}</td>" +
+            "</tr></table></td></tr></table>";
+    }
+
     /// <summary>Recuadro de color con el resultado de la solicitud.</summary>
     private static string Aviso(string icono, string titulo, int? solicitudId, string texto, string fondo, string color) =>
         "<table width='100%' cellpadding='0' cellspacing='0' style='border-collapse:separate;margin:12px 0 0 0;'><tr>" +
@@ -294,9 +322,10 @@ public class ControlesJob
         $"<div style='font-size:14px;padding:8px 0 0 0;'>{texto}</div>" +
         "</td></tr></table>";
 
-    private static string Plantilla(string titulo, (string Texto, string Fondo, string Color) estado, string introduccion, string contenido) =>
+    private static string Plantilla(string titulo, (string Texto, string Fondo, string Color) estado, string introduccion, string contenido, string? subtitulo = null) =>
         Marco(estado,
             $"<h1 style='font-size:20px;font-weight:bold;margin:14px 0 8px 0;'>{titulo}</h1>" +
+            (subtitulo == null ? "" : $"<p style='font-size:15px;font-weight:bold;color:#9a6700;margin:0 0 12px 0;'>{subtitulo}</p>") +
             $"<p style='font-size:15px;margin:0 0 18px 0;'>{introduccion}</p>" +
             contenido);
 
