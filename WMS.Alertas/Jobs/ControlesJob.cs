@@ -132,7 +132,9 @@ public class ControlesJob
             case AvisoControl.SaldoBajo:
             {
                 var para = await ObtenerDestinatarios(DestinoSaldoBajo);
-                await _correoService.EnviarCorreo(para, "WMS | Saldo bajo de lotes Controles", ArmarSaldoBajo(avisos));
+                // El asunto no admite saltos de línea y el nombre del cliente viene de Manager
+                var cliente = string.Join(" ", (aviso.Cliente ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+                await _correoService.EnviarCorreo(para, $"WMS | Alerta de saldo de controles – {cliente}", ArmarSaldoBajo(avisos));
                 return para;
             }
             default:
@@ -218,23 +220,24 @@ public class ControlesJob
 
     private static string ArmarSaldoBajo(List<AvisoControl> avisos)
     {
-        const string celda = "padding:8px 12px;border-bottom:1px solid #dadce0;font-size:15px;text-align:left;";
-        var a = avisos[0];
-        var tabla = new StringBuilder("<table width='100%' cellpadding='0' cellspacing='0' style='border-collapse:collapse;margin:0 0 14px 0;'>");
-        tabla.Append($"<tr><th style='{celda}color:#5f6368;'>Código</th><th style='{celda}color:#5f6368;'>Producto</th><th style='{celda}color:#5f6368;'>Saldo</th></tr>");
+        const string borde = "border-bottom:1px solid #dadce0;";
+        var tabla = new StringBuilder("<table width='100%' cellpadding='0' cellspacing='0' style='border-collapse:collapse;margin:8px 0 0 0;'>");
+        tabla.Append($"<tr><td style='padding:8px 0;{borde}font-size:14px;'>Producto</td>" +
+                     $"<td width='180' align='center' style='padding:8px 0;{borde}font-size:14px;'>Saldo disponible</td></tr>");
         foreach (var x in avisos)
-            tabla.Append($"<tr><td style='{celda}'>{Codificar(x.ProductoCodigo)}</td><td style='{celda}'>{Codificar(x.ProductoNombre)}</td><td style='{celda}'><strong>{x.Saldo}</strong></td></tr>");
+            tabla.Append($"<tr><td style='padding:10px 0;{borde}'><div style='font-size:15px;font-weight:bold;'>{Codificar(x.ProductoNombre)}</div>" +
+                         $"<div style='font-size:13px;color:#5f6368;'>{Codificar(x.ProductoCodigo)}</div></td>" +
+                         $"<td align='center' style='padding:10px 0;{borde}font-size:20px;font-weight:bold;color:{(x.Saldo <= 0 ? "#d93025" : "#9a6700")};'>{x.Saldo}</td></tr>");
         tabla.Append("</table>");
 
-        return Plantilla(
-            "Saldo bajo de lotes Controles",
-            ("Saldo bajo", "#fff1d6", "#7a5200"),
-            "Al cliente le queda 1 unidad o menos de los siguientes productos.",
-            Dato("Cliente", a.Cliente, $"RUT: {a.Rut}") + tabla +
-            Filas(
-                ("Última asignación", $"Nota de venta {a.NotaVenta}, {a.Fecha:dd-MM-yyyy HH:mm}"),
-                ("Asignado por", a.Usuario)) +
-            "<p style='font-size:15px;margin:18px 0 0 0;'>Si el cliente necesita más unidades, el Product Manager puede cargarlas en Lotes Controles o SAC puede solicitar autorización desde Egreso Productos.</p>");
+        return Marco(null,
+            "<table width='100%' cellpadding='0' cellspacing='0' style='border-collapse:separate;margin:12px 0 14px 0;'><tr>" +
+            "<td bgcolor='#fff1d6' style='padding:14px 16px;border-radius:6px;color:#8a5a00;'>" +
+            "<div style='font-size:18px;font-weight:bold;line-height:1.3;'>&#9888;&#65038;&nbsp; Alerta de saldo de controles</div>" +
+            "<div style='font-size:15px;padding:6px 0 0 0;'>El cliente tiene controles con saldo bajo o agotado.</div>" +
+            "</td></tr></table>" +
+            Dato("Cliente", avisos[0].Cliente, null) + tabla +
+            "<p style='font-size:15px;margin:18px 0 0 0;'>Se recomienda revisar las necesidades del cliente y, de ser necesario, registrar nuevas cantidades en el módulo Lotes Controles.</p>");
     }
 
     // Diseño de Elena (30-12-2026). Con tablas y estilos en línea: Outlook no admite otra cosa.
