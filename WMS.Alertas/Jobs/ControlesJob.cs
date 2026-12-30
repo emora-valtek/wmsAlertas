@@ -239,8 +239,8 @@ public class ControlesJob
         {
             var destacada = i == cifras.Length - 1;
             if (i > 0)
-                html.Append("<td width='12' style='width:12px;font-size:0;'>&nbsp;</td>");
-            html.Append($"<td width='{100 / cifras.Length}%' bgcolor='{(destacada ? "#fff1d6" : "#ffffff")}' style='padding:10px 14px;border:1px solid {(destacada ? "#fff1d6" : "#dadce0")};border-radius:6px;color:{(destacada ? "#7a5200" : "#202124")};'>");
+                html.Append("<td width='4%' style='width:4%;font-size:0;line-height:0;'><div style='width:16px;'>&nbsp;</div></td>");   // sin el div, el correo la reduce a cero
+            html.Append($"<td width='{(100 - 4 * (cifras.Length - 1)) / cifras.Length}%' bgcolor='{(destacada ? "#fff1d6" : "#ffffff")}' style='padding:10px 14px;border:1px solid {(destacada ? "#fff1d6" : "#dadce0")};border-radius:6px;color:{(destacada ? "#7a5200" : "#202124")};'>");
             html.Append($"<div style='font-size:13px;'>{cifras[i].Nombre}</div>");
             html.Append($"<div style='font-size:24px;font-weight:bold;line-height:1.3;'>{cifras[i].Cantidad}</div>");
             html.Append($"<div style='font-size:13px;'>{(cifras[i].Cantidad == 1 ? "unidad" : "unidades")}</div></td>");
