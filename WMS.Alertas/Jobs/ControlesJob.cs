@@ -234,7 +234,7 @@ public class ControlesJob
             Filas(
                 ("Última asignación", $"Nota de venta {a.NotaVenta}, {a.Fecha:dd-MM-yyyy HH:mm}"),
                 ("Asignado por", a.Usuario)) +
-            "<p style='font-size:15px;margin:18px 0 0 0;'>Si el cliente necesita más unidades, el Product Manager debe cargar una nueva cantidad en Lotes Controles.</p>");
+            "<p style='font-size:15px;margin:18px 0 0 0;'>Si el cliente necesita más unidades, el Product Manager puede cargarlas en Lotes Controles o SAC puede solicitar autorización desde Egreso Productos.</p>");
     }
 
     // Diseño de Elena (30-12-2026). Con tablas y estilos en línea: Outlook no admite otra cosa.
