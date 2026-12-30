@@ -173,26 +173,44 @@ public class ControlesJob
         Boton("Gestionar solicitud", $"/sac/controles?solicitud={a.SolicitudId}") +
         "<p style='font-size:13px;color:#5f6368;margin:12px 0 0 0;'>También la encuentras en Procesos &gt; Lotes Controles, pestaña Solicitudes.</p>");
 
-    private static string ArmarRespuesta(AvisoControl a) => Plantilla(
-        $"Solicitud de autorización N.º {a.SolicitudId}",
-        Aprobada(a) ? ("Aprobada", "#dff3e4", "#1e6b34") : ("Rechazada", "#fbdcdc", "#a4262c"),
-        Aprobada(a)
-            ? "El Product Manager aprobó tu solicitud de autorización."
-            : "El Product Manager rechazó tu solicitud de autorización.",
-        ClienteYProducto(a) +
-        Cifras(((Aprobada(a) ? "Cantidad autorizada" : a.PorVencer ? "Cantidad solicitada" : "Cantidad adicional solicitada"), a.Cantidad)) +
-        Filas(
-            ("Motivo del rechazo", a.MotivoRechazo),
-            ("Nota de venta", a.NotaVenta),
-            ("Solicitado por", a.Usuario),
-            ("Respondido por", a.RespondidoPor),
-            ("Fecha de respuesta", a.Fecha.ToString("dd-MM-yyyy HH:mm"))) +
-        (!Aprobada(a) ? ""
-            : "<p style='font-size:15px;margin:18px 0 0 0;'>" +
-              (a.PorVencer
-                ? "Vuelve a ingresar la cantidad en Egreso Productos y realiza la asignación. La autorización se puede usar una sola vez."
-                : "Las unidades autorizadas ya están sumadas al saldo del cliente. Vuelve a ingresar la cantidad en Egreso Productos y realiza la asignación.") +
-              "</p>"));
+    private static string ArmarRespuesta(AvisoControl a)
+    {
+        const string titulo = "<p style='font-size:15px;font-weight:bold;margin:18px 0 8px 0;'>";
+        const string separador = "<div style='border-top:1px solid #dadce0;font-size:0;line-height:0;margin:16px 0 0 0;'>&nbsp;</div>";
+
+        var detalle = $"{titulo}Detalle de la solicitud</p>" + ClienteYProducto(a) +
+            Filas(
+                (a.PorVencer ? "Cantidad solicitada" : "Cantidad adicional solicitada", Aprobada(a) ? null : Unidades(a.Cantidad)),   // la aprobada ya la muestra arriba
+                ("Nota de venta", a.NotaVenta),
+                ("Solicitado por", a.Usuario),
+                ("Respondido por", a.RespondidoPor),
+                ("Fecha de respuesta", a.Fecha.ToString("dd-MM-yyyy HH:mm")));
+
+        if (!Aprobada(a))
+            return Marco(null,
+                Aviso("&#10005;", "Solicitud rechazada", a.SolicitudId,
+                    a.PorVencer
+                        ? "El Product Manager no autorizó asignar el lote que vence en menos de 15 días."
+                        : "El Product Manager no autorizó la cantidad adicional solicitada.",
+                    "#fdeaea", "#b3261e") +
+                $"{titulo}Motivo del rechazo</p>" +
+                $"<p style='font-size:15px;margin:0;'>{Codificar(a.MotivoRechazo).Replace("\n", "<br>")}</p>" +
+                separador + detalle, lineaPie: false);
+
+        return Marco(null,
+            Aviso("&#10003;", "Solicitud aprobada", a.SolicitudId,
+                a.PorVencer
+                    ? "El Product Manager autorizó asignar el lote que vence en menos de 15 días."
+                    : "El Product Manager autorizó la cantidad adicional solicitada.",
+                "#e7f5ec", "#17733a") +
+            $"<p style='font-size:13px;color:#5f6368;margin:14px 0 0 0;'>{(a.PorVencer ? "Cantidad autorizada" : "Cantidad adicional autorizada")}</p>" +
+            $"<p style='font-size:24px;font-weight:bold;color:#17733a;line-height:1.4;margin:0;'>{Unidades(a.Cantidad)}</p>" +
+            separador +
+            $"{titulo}¿Cómo continuar?</p>" +
+            "<p style='font-size:15px;margin:0;'>Ingresa a la nota de venta, vuelve a ingresar la cantidad y realiza la asignación del producto." +
+            (a.PorVencer ? " La autorización se puede usar una sola vez." : "") + "</p>" +
+            separador + detalle, lineaPie: false);
+    }
 
     private static string ArmarSaldoBajo(List<AvisoControl> avisos)
     {
@@ -264,17 +282,34 @@ public class ControlesJob
         $"<a href='{Codificar(_urlWms + ruta)}' target='_blank' style='display:block;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;'>{texto}</a>" +
         "</td></tr></table>";
 
+    /// <summary>Recuadro de color con el resultado de la solicitud.</summary>
+    private static string Aviso(string icono, string titulo, int? solicitudId, string texto, string fondo, string color) =>
+        "<table width='100%' cellpadding='0' cellspacing='0' style='border-collapse:separate;margin:12px 0 0 0;'><tr>" +
+        $"<td bgcolor='{fondo}' style='padding:14px 16px;border-radius:6px;color:{color};'>" +
+        "<table cellpadding='0' cellspacing='0' style='border-collapse:separate;'><tr>" +
+        $"<td style='padding:0 10px 0 0;color:{color};'><div style='width:18px;height:18px;border:2px solid {color};border-radius:50%;font-size:12px;font-weight:bold;line-height:18px;text-align:center;'>{icono}</div></td>" +
+        $"<td style='color:{color};'><div style='font-size:20px;font-weight:bold;line-height:1.3;'>{titulo}</div>" +
+        $"<div style='font-size:14px;'>Solicitud de autorización N.º {solicitudId}</div></td>" +
+        "</tr></table>" +
+        $"<div style='font-size:14px;padding:8px 0 0 0;'>{texto}</div>" +
+        "</td></tr></table>";
+
     private static string Plantilla(string titulo, (string Texto, string Fondo, string Color) estado, string introduccion, string contenido) =>
+        Marco(estado,
+            $"<h1 style='font-size:20px;font-weight:bold;margin:14px 0 8px 0;'>{titulo}</h1>" +
+            $"<p style='font-size:15px;margin:0 0 18px 0;'>{introduccion}</p>" +
+            contenido);
+
+    /// <summary>Borde, encabezado y pie comunes. El estado es la etiqueta de color de la derecha.</summary>
+    private static string Marco((string Texto, string Fondo, string Color)? estado, string contenido, bool lineaPie = true) =>
         "<table width='760' cellpadding='0' cellspacing='0' style='width:100%;max-width:760px;border-collapse:separate;border:1px solid #dadce0;border-radius:8px;font-family:\"Segoe UI\",Arial,Helvetica,sans-serif;color:#202124;line-height:1.45;'>" +
         "<tr><td style='padding:18px;'>" +
         "<table width='100%' cellpadding='0' cellspacing='0' style='border-collapse:separate;'><tr>" +
         "<td style='font-size:14px;font-weight:bold;color:#5f6368;'>WMS Valtek | Controles</td>" +
-        $"<td align='right'><span style='display:inline-block;background-color:{estado.Fondo};color:{estado.Color};font-size:12px;font-weight:bold;padding:3px 9px;border-radius:10px;white-space:nowrap;'>{estado.Texto}</span></td>" +
+        (estado == null ? "" : $"<td align='right'><span style='display:inline-block;background-color:{estado.Value.Fondo};color:{estado.Value.Color};font-size:12px;font-weight:bold;padding:3px 9px;border-radius:10px;white-space:nowrap;'>{estado.Value.Texto}</span></td>") +
         "</tr></table>" +
-        $"<h1 style='font-size:20px;font-weight:bold;margin:14px 0 8px 0;'>{titulo}</h1>" +
-        $"<p style='font-size:15px;margin:0 0 18px 0;'>{introduccion}</p>" +
         contenido +
-        "<p style='font-size:12px;color:#5f6368;margin:22px 0 0 0;padding-top:12px;border-top:1px solid #dadce0;'>Notificación automática · WMS Valtek</p>" +
+        $"<p style='font-size:12px;color:#5f6368;{(lineaPie ? "margin:22px 0 0 0;padding-top:12px;border-top:1px solid #dadce0;" : "margin:12px 0 0 0;")}'>Notificación automática · WMS Valtek</p>" +
         "</td></tr></table>";
 
     private static string Codificar(string? valor) => WebUtility.HtmlEncode(valor ?? string.Empty);
